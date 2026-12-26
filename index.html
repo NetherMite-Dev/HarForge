@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HarForge — Offline HAR / cURL / Fetch to TypeScript, OpenAPI 3.1 &amp; MCP Generator</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-raised: #19222e;
+      --surface-inset: #080b10;
+      --border: rgba(226, 232, 240, 0.11);
+      --border-strong: rgba(226, 232, 240, 0.22);
+      --text: #e6edf5;
+      --muted: #8b98a9;
+      --accent: #0ea5e9;
+      --accent-hover: #38bdf8;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --accent-text: #7dd3fc;
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --ok-text: #6ee7b7;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --warn-text: #fde68a;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --danger-text: #fca5a5;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .wrap {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 20px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid rgba(14, 165, 233, 0.45);
+      color: var(--accent-text);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: #f8fafc;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #parseTime {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button,
+    a.btn,
+    label.file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover,
+    a.btn:hover,
+    label.file-btn:hover {
+      background: #222d3d;
+      border-color: rgba(226, 232, 240, 0.36);
+    }
+
+    button:focus-visible,
+    a.btn:focus-visible,
+    label.file-btn:focus-within,
+    textarea:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #061826;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+      color: #f8fafc;
+    }
+
+    .val-accent { color: var(--accent-text); }
+    .val-ok { color: var(--ok-text); }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 240px;
+      margin-top: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    textarea.drag-over {
+      border-color: var(--accent);
+      background: #0b1622;
+    }
+
+    .ep-list {
+      margin-top: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ep-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .ep-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .method-badge {
+      display: inline-block;
+      min-width: 52px;
+      text-align: center;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .m-GET { background: var(--ok-soft); color: var(--ok-text); }
+    .m-POST { background: var(--accent-soft); color: var(--accent-text); }
+    .m-PUT, .m-PATCH { background: var(--warn-soft); color: var(--warn-text); }
+    .m-DELETE { background: var(--danger-soft); color: var(--danger-text); }
+
+    .ep-path {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(14, 165, 233, 0.55);
+      color: var(--accent-text);
+    }
+
+    pre.code-out {
+      margin-top: 12px;
+      height: 492px;
+      overflow: auto;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #dbe7f3;
+      white-space: pre;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface-raised);
+      color: #cbd5e1;
+    }
+
+    @media (max-width: 960px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-main { grid-template-columns: 1fr; }
+      pre.code-out { height: 360px; }
+    }
+
+    @media (max-width: 600px) {
+      .wrap, main { padding-left: 14px; padding-right: 14px; }
+      .kpi-val { font-size: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">HF</div>
+        <div>
+          <h1>HarForge</h1>
+          <div class="sub">Offline HAR 1.2, cURL &amp; fetch() to TypeScript SDK, Python httpx, OpenAPI 3.1 &amp; MCP tools</div>
+        </div>
+      </div>
+      <div class="btns">
+        <label class="file-btn">Load .har File<input type="file" id="fileInput" accept=".har,.json,.txt" class="sr-only" /></label>
+        <button type="button" id="btnSampleHar">Sample: HAR Capture</button>
+        <button type="button" id="btnSampleCurl">Sample: cURL</button>
+        <button type="button" id="btnSampleFetch">Sample: fetch()</button>
+        <button type="button" id="btnCopyOut" class="primary">Copy Code</button>
+        <button type="button" id="btnDownload">Download</button>
+        <a class="btn" href="https://github.com/NetherMite-Dev/HarForge" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" aria-label="Parse metrics">
+      <div class="card"><div class="kpi-label">API endpoints</div><div id="kpiEndpoints" class="kpi-val val-accent">0</div></div>
+      <div class="card"><div class="kpi-label">Static assets filtered</div><div id="kpiFiltered" class="kpi-val">0</div></div>
+      <div class="card"><div class="kpi-label">Auth headers scrubbed</div><div id="kpiScrubbed" class="kpi-val val-ok">0</div></div>
+      <div class="card"><div class="kpi-label">Detected input</div><div id="kpiFormat" class="kpi-val">Idle</div></div>
+    </section>
+
+    <section class="card row">
+      <div class="toggles" role="group" aria-label="Parser options">
+        <label class="toggle-label"><input type="checkbox" id="optFilterStatic" checked /> Filter static assets</label>
+        <label class="toggle-label"><input type="checkbox" id="optStripAuth" checked /> Strip auth &amp; cookie headers</label>
+        <label class="toggle-label"><input type="checkbox" id="optParamIds" checked /> Parameterize IDs (/items/{id})</label>
+      </div>
+      <div class="sub">Shortcuts: <span class="kbd">Ctrl/Cmd+Shift+C</span> copy code &middot; <span class="kbd">Ctrl/Cmd+K</span> clear</div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="row">
+          <label for="rawInput" class="section-title">Drop a .har file or paste HAR JSON, cURL, or fetch()</label>
+          <button type="button" id="btnClear">Clear</button>
+        </div>
+        <textarea id="rawInput" placeholder="Paste Chrome DevTools HAR JSON, 'Copy as cURL', or 'Copy as fetch()' here..."></textarea>
+
+        <div class="row" style="margin-top: 14px;">
+          <span class="section-title">Discovered endpoints</span>
+          <span id="epCountNote" class="sub">0 selected</span>
+        </div>
+        <div id="epList" class="ep-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="btns" role="tablist" aria-label="Output format">
+            <button type="button" id="tabTs" class="tab-btn" role="tab" aria-selected="true" data-fmt="ts">TypeScript SDK</button>
+            <button type="button" id="tabPy" class="tab-btn" role="tab" aria-selected="false" data-fmt="py">Python httpx</button>
+            <button type="button" id="tabOpenApi" class="tab-btn" role="tab" aria-selected="false" data-fmt="openapi">OpenAPI 3.1</button>
+            <button type="button" id="tabMcp" class="tab-btn" role="tab" aria-selected="false" data-fmt="mcp">MCP Tools</button>
+          </div>
+          <span id="parseTime" class="sub">0.0 ms</span>
+        </div>
+        <pre id="codeOut" class="code-out" tabindex="0"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STATIC_EXT_RE = /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|mp3|wav|pdf)(?:$|\?)/i;
+      const SENSITIVE_HEADER_RE = /^(?:authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|proxy-authorization)$/i;
+      const SKIP_HEADER_RE = /^(?::.*|host|content-length|connection|accept-encoding|sec-.*|user-agent|origin|referer)$/i;
+
+      const SAMPLE_HAR = JSON.stringify({
+        log: {
+          version: '1.2',
+          entries: [
+            {
+              request: {
+                method: 'GET',
+                url: 'https://api.shopdemo.example/v1/products?category=keyboards&limit=20',
+                headers: [
+                  { name: 'Accept', value: 'application/json' },
+                  { name: 'Authorization', value: 'Bearer demo-session-token-redacted' }
+                ]
+              },
+              response: {
+                status: 200,
+                content: {
+                  mimeType: 'application/json',
+                  text: JSON.stringify({
+                    total: 2,
+                    items: [{ id: 1042, sku: 'KB-75-PRO', priceUsd: 149.99, inStock: true }]
+                  })
+                }
+              }
+            },
+            {
+              request: {
+                method: 'GET',
+                url: 'https://api.shopdemo.example/v1/products/1042',
+                headers: [{ name: 'Cookie', value: 'sid=demo_cookie_123' }]
+              },
+              response: {
+                status: 200,
+                content: {
+                  mimeType: 'application/json',
+                  text: JSON.stringify({
+                    id: 1042,
+                    sku: 'KB-75-PRO',
+                    name: 'Tactile 75% Aluminum Board',
+                    specs: { switches: 'Brown', hotswap: true, weightGrams: 1180 }
+                  })
+                }
+              }
+            },
+            {
+              request: {
+                method: 'POST',
+                url: 'https://api.shopdemo.example/v1/cart/items',
+                headers: [
+                  { name: 'Content-Type', value: 'application/json' },
+                  { name: 'Authorization', value: 'Bearer demo-session-token-redacted' }
+                ],
+                postData: {
+                  mimeType: 'application/json',
+                  text: JSON.stringify({ productId: 1042, quantity: 1, giftWrap: false })
+                }
+              },
+              response: {
+                status: 201,
+                content: {
+                  mimeType: 'application/json',
+                  text: JSON.stringify({ cartId: 'cart_98a1', itemCount: 1, subtotalUsd: 149.99 })
+                }
+              }
+            },
+            {
+              request: { method: 'GET', url: 'https://cdn.shopdemo.example/assets/hero.webp', headers: [] },
+              response: { status: 200, content: { mimeType: 'image/webp', text: '' } }
+            },
+            {
+              request: { method: 'GET', url: 'https://cdn.shopdemo.example/assets/app.bundle.js', headers: [] },
+              response: { status: 200, content: { mimeType: 'application/javascript', text: '' } }
+            }
+          ]
+        }
+      }, null, 2);
+
+      const SAMPLE_CURL = `curl -X POST 'https://api.issues.example/v2/projects/550e8400-e29b-41d4-a716-446655440000/tasks?notify=true' \\
+  -H 'Content-Type: application/json' \\
+  -H 'Authorization: Bearer demo-pat-value' \\
+  --data-raw '{"title":"Fix dark mode contrast","priority":2,"labels":["ui","a11y"]}'`;
+
+      const SAMPLE_FETCH = `fetch("https://api.metrics.example/v1/workspaces/42/alerts?active=1", {
+  method: "PATCH",
+  headers: {
+    "Content-Type": "application/json",
+    "X-API-Key": "demo-internal-key"
+  },
+  body: JSON.stringify({ thresholdMs: 250, enabled: true, channel: "oncall-web" })
+});`;
+
+      const elRaw = document.getElementById('rawInput');
+      const elEpList = document.getElementById('epList');
+      const elEpCount = document.getElementById('epCountNote');
+      const elCodeOut = document.getElementById('codeOut');
+      const elKpiEndpoints = document.getElementById('kpiEndpoints');
+      const elKpiFiltered = document.getElementById('kpiFiltered');
+      const elKpiScrubbed = document.getElementById('kpiScrubbed');
+      const elKpiFormat = document.getElementById('kpiFormat');
+      const elParseTime = document.getElementById('parseTime');
+      const btnCopyOut = document.getElementById('btnCopyOut');
+      const btnDownload = document.getElementById('btnDownload');
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+      const opts = {
+        filterStatic: document.getElementById('optFilterStatic'),
+        stripAuth: document.getElementById('optStripAuth'),
+        paramIds: document.getElementById('optParamIds')
+      };
+
+      let activeFormat = 'ts';
+      let currentEndpoints = [];
+      let excludedKeys = new Set();
+      let lastOutput = '';
+
+      function esc(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function normalizePath(pathname, parameterize) {
+        if (!parameterize) return pathname || '/';
+        return (pathname || '/')
+          .split('/')
+          .map((seg) => {
+            if (!seg) return seg;
+            if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)) return '{uuid}';
+            if (/^\d+$/.test(seg)) return '{id}';
+            if (/^[0-9a-f]{24}$/i.test(seg)) return '{objectId}';
+            return seg;
+          })
+          .join('/') || '/';
+      }
+
+      function toCamel(str) {
+        return str
+          .replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase())
+          .replace(/[^a-zA-Z0-9]/g, '')
+          .replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'callEndpoint';
+      }
+
+      function toPascal(str) {
+        const c = toCamel(str);
+        return c.charAt(0).toUpperCase() + c.slice(1);
+      }
+
+      function toSnake(str) {
+        return str
+          .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+          .replace(/[^a-zA-Z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .toLowerCase() || 'call_endpoint';
+      }
+
+      function makeOpName(method, normPath) {
+        const parts = normPath.split('/').filter(Boolean).map((p) => (p.startsWith('{') ? 'by_' + p.slice(1, -1) : p));
+        return toCamel([method.toLowerCase(), ...parts].join('_'));
+      }
+
+      function tryJson(text) {
+        if (typeof text !== 'string' || !text.trim()) return null;
+        try { return JSON.parse(text); } catch { return null; }
+      }
+
+      function parseCurl(raw) {
+        const cleaned = raw.replace(/\\\r?\n/g, ' ').trim();
+        const tokens = [];
+        let cur = '';
+        let quote = null;
+        for (let i = 0; i < cleaned.length; i++) {
+          const ch = cleaned[i];
+          if (quote) {
+            if (ch === '\\' && quote === '"' && i + 1 < cleaned.length) cur += cleaned[++i];
+            else if (ch === quote) quote = null;
+            else cur += ch;
+          } else if (ch === '"' || ch === "'") {
+            quote = ch;
+          } else if (/\s/.test(ch)) {
+            if (cur) { tokens.push(cur); cur = ''; }
+          } else {
+            cur += ch;
+          }
+        }
+        if (cur) tokens.push(cur);
+
+        let method = '';
+        let url = '';
+        const headers = [];
+        let body = '';
+
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i];
+          if (t === 'curl') continue;
+          if (t === '-X' || t === '--request') { method = (tokens[++i] || 'GET').toUpperCase(); continue; }
+          if (t === '-H' || t === '--header') {
+            const h = tokens[++i] || '';
+            const idx = h.indexOf(':');
+            if (idx > 0) headers.push({ name: h.slice(0, idx).trim(), value: h.slice(idx + 1).trim() });
+            continue;
+          }
+          if (t === '-d' || t === '--data' || t === '--data-raw' || t === '--data-binary') {
+            body = tokens[++i] || '';
+            if (!method) method = 'POST';
+            continue;
+          }
+          if (/^https?:\/\//i.test(t) && !url) url = t;
+        }
+        if (!url) return [];
+        return [{ method: method || 'GET', url, headers, requestBody: tryJson(body), responseBody: null }];
+      }
+
+      function parseFetch(raw) {
+        const urlMatch = raw.match(/fetch\s*\(\s*['"`](https?:\/\/[^'"`]+)['"`]/i);
+        if (!urlMatch) return [];
+        const url = urlMatch[1];
+        const methodMatch = raw.match(/method\s*:\s*['"`]([A-Za-z]+)['"`]/i);
+        const method = methodMatch ? methodMatch[1].toUpperCase() : 'GET';
+        const headers = [];
+        const headersBlock = raw.match(/headers\s*:\s*\{([\s\S]*?)\}/i);
+        if (headersBlock) {
+          const pairRe = /['"`]?([A-Za-z0-9_-]+)['"`]?\s*:\s*['"`]([^'"`]+)['"`]/g;
+          let m;
+          while ((m = pairRe.exec(headersBlock[1])) !== null) {
+            headers.push({ name: m[1], value: m[2] });
+          }
+        }
+        let requestBody = null;
+        const bodyStrMatch = raw.match(/body\s*:\s*JSON\.stringify\s*\(([\s\S]*?)\)\s*(?:,|\})/i);
+        if (bodyStrMatch) {
+          requestBody = tryJson(bodyStrMatch[1].replace(/([{,]\s*)([A-Za-z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"'));
+        } else {
+          const rawBody = raw.match(/body\s*:\s*['"`]([\s\S]*?)['"`]/i);
+          if (rawBody) requestBody = tryJson(rawBody[1].replace(/\\"/g, '"'));
+        }
+        return [{ method, url, headers, requestBody, responseBody: null }];
+      }
+
+      function inferJsonSchema(val) {
+        if (val === null) return { type: 'null' };
+        if (Array.isArray(val)) return { type: 'array', items: val.length ? inferJsonSchema(val[0]) : {} };
+        const t = typeof val;
+        if (t === 'string') return { type: 'string' };
+        if (t === 'number') return { type: Number.isInteger(val) ? 'integer' : 'number' };
+        if (t === 'boolean') return { type: 'boolean' };
+        if (t === 'object') {
+          const props = {};
+          const req = [];
+          for (const [k, v] of Object.entries(val)) {
+            props[k] = inferJsonSchema(v);
+            if (v !== null && v !== undefined) req.push(k);
+          }
+          return { type: 'object', properties: props, ...(req.length ? { required: req } : {}) };
+        }
+        return {};
+      }
+
+      function schemaToTs(schema, indent) {
+        if (!schema || !schema.type) return 'unknown';
+        if (schema.type === 'string') return 'string';
+        if (schema.type === 'integer' || schema.type === 'number') return 'number';
+        if (schema.type === 'boolean') return 'boolean';
+        if (schema.type === 'null') return 'null';
+        if (schema.type === 'array') return `${schemaToTs(schema.items, indent)}[]`;
+        if (schema.type === 'object') {
+          const entries = Object.entries(schema.properties || {});
+          if (!entries.length) return 'Record<string, unknown>';
+          const lines = entries.map(([k, v]) => `${indent}  ${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : JSON.stringify(k)}: ${schemaToTs(v, indent + '  ')};`);
+          return `{\n${lines.join('\n')}\n${indent}}`;
+        }
+        return 'unknown';
+      }
+
+      function generateTs(endpoints) {
+        const baseUrl = endpoints[0]?.origin || 'https://api.example.com';
+        const types = [];
+        const methods = [];
+
+        for (const ep of endpoints) {
+          const pascal = toPascal(ep.opName);
+          const reqType = ep.requestBody ? `${pascal}Request` : null;
+          const resType = ep.responseBody ? `${pascal}Response` : 'unknown';
+          if (reqType) types.push(`export type ${reqType} = ${schemaToTs(inferJsonSchema(ep.requestBody), '')};`);
+          if (ep.responseBody) types.push(`export type ${resType} = ${schemaToTs(inferJsonSchema(ep.responseBody), '')};`);
+
+          const argFields = [];
+          for (const p of ep.pathParams) argFields.push(`${p}: string | number`);
+          if (ep.queryParams.length) {
+            argFields.push(`query?: { ${ep.queryParams.map((q) => `${q.name}?: string`).join('; ')} }`);
+          }
+          if (reqType) argFields.push(`body: ${reqType}`);
+          const sig = argFields.length ? `params: { ${argFields.join('; ')} }` : '';
+          const pathExpr = '`' + ep.path.replace(/\{([^}]+)\}/g, '${encodeURIComponent(String(params.$1))}') + '`';
+          const qsLine = ep.queryParams.length
+            ? `\n    const qs = params.query ? '?' + new URLSearchParams(Object.entries(params.query).filter(([, v]) => v !== undefined) as [string, string][]).toString() : '';`
+            : '';
+          const urlExpr = ep.queryParams.length ? `\${this.baseUrl}\${${pathExpr}}\${qs}` : `\${this.baseUrl}\${${pathExpr}}`;
+
+          methods.push(`  async ${ep.opName}(${sig}): Promise<${resType}> {${qsLine}
+    const res = await fetch(\`${urlExpr}\`, {
+      method: '${ep.method}',
+      headers: { 'Content-Type': 'application/json', ...this.defaultHeaders },${reqType ? '\n      body: JSON.stringify(params.body),' : ''}
+    });
+    if (!res.ok) throw new Error(\`${ep.method} ${ep.path} failed: \${res.status}\`);
+    return res.json() as Promise<${resType}>;
+  }`);
+        }
+
+        return `// Generated by HarForge (offline)\n\n${types.join('\n\n')}${types.length ? '\n\n' : ''}export class ApiClient {\n  constructor(\n    private readonly baseUrl = ${JSON.stringify(baseUrl)},\n    private readonly defaultHeaders: Record<string, string> = {}\n  ) {}\n\n${methods.join('\n\n')}\n}\n`;
+      }
+
+      function generatePy(endpoints) {
+        const baseUrl = endpoints[0]?.origin || 'https://api.example.com';
+        const methods = endpoints.map((ep) => {
+          const fn = toSnake(ep.opName);
+          const args = ['self', ...ep.pathParams.map((p) => `${toSnake(p)}: str`)];
+          if (ep.queryParams.length) args.push('params: dict[str, str] | None = None');
+          if (ep.requestBody) args.push('payload: dict[str, Any] | None = None');
+          const pathFmt = ep.path.replace(/\{([^}]+)\}/g, (_, p) => `{${toSnake(p)}}`);
+          const callArgs = [`f"{self.base_url}${pathFmt}"`];
+          if (ep.queryParams.length) callArgs.push('params=params');
+          if (ep.requestBody) callArgs.push('json=payload');
+          return `    def ${fn}(${args.join(', ')}) -> Any:\n        res = self.client.${ep.method.toLowerCase()}(${callArgs.join(', ')})\n        res.raise_for_status()\n        return res.json()`;
+        });
+        return `# Generated by HarForge (offline)\nfrom typing import Any\nimport httpx\n\n\nclass ApiClient:\n    def __init__(self, base_url: str = ${JSON.stringify(baseUrl)}, headers: dict[str, str] | None = None) -> None:\n        self.base_url = base_url.rstrip("/")\n        self.client = httpx.Client(headers=headers or {}, timeout=15.0)\n\n${methods.join('\n\n')}\n`;
+      }
+
+      function generateOpenApi(endpoints) {
+        const baseUrl = endpoints[0]?.origin || 'https://api.example.com';
+        const paths = {};
+        for (const ep of endpoints) {
+          if (!paths[ep.path]) paths[ep.path] = {};
+          const parameters = [
+            ...ep.pathParams.map((p) => ({ name: p, in: 'path', required: true, schema: { type: 'string' } })),
+            ...ep.queryParams.map((q) => ({ name: q.name, in: 'query', required: false, schema: { type: 'string' }, example: q.sample }))
+          ];
+          const op = { operationId: ep.opName, responses: { '200': { description: 'OK' } } };
+          if (parameters.length) op.parameters = parameters;
+          if (ep.requestBody) op.requestBody = { required: true, content: { 'application/json': { schema: inferJsonSchema(ep.requestBody) } } };
+          if (ep.responseBody) op.responses['200'].content = { 'application/json': { schema: inferJsonSchema(ep.responseBody) } };
+          paths[ep.path][ep.method.toLowerCase()] = op;
+        }
+        return JSON.stringify({
+          openapi: '3.1.0',
+          info: { title: 'HarForge Inferred API', version: '1.0.0' },
+          servers: [{ url: baseUrl }],
+          paths
+        }, null, 2);
+      }
+
+      function generateMcp(endpoints) {
+        const tools = endpoints.map((ep) => {
+          const properties = {};
+          const required = [];
+          for (const p of ep.pathParams) {
+            properties[p] = { type: 'string', description: `Path parameter ${p}` };
+            required.push(p);
+          }
+          for (const q of ep.queryParams) {
+            properties[q.name] = { type: 'string', description: `Query parameter ${q.name}` };
+          }
+          if (ep.requestBody) {
+            properties.body = inferJsonSchema(ep.requestBody);
+            required.push('body');
+          }
+          return {
+            name: toSnake(ep.opName),
+            description: `${ep.method} ${ep.origin}${ep.path}`,
+            inputSchema: { type: 'object', properties, ...(required.length ? { required } : {}) }
+          };
+        });
+        return JSON.stringify({ tools }, null, 2);
+      }
+
+      function renderOutputOnly() {
+        const selected = currentEndpoints.filter((ep) => !excludedKeys.has(ep.key));
+        elEpCount.textContent = `${selected.length} of ${currentEndpoints.length} selected`;
+        if (!selected.length) {
+          lastOutput = '';
+          elCodeOut.textContent = '// Select at least one endpoint or paste a HAR, cURL, or fetch() snippet.';
+          return;
+        }
+        lastOutput = activeFormat === 'ts'
+          ? generateTs(selected)
+          : activeFormat === 'py'
+            ? generatePy(selected)
+            : activeFormat === 'openapi'
+              ? generateOpenApi(selected)
+              : generateMcp(selected);
+        elCodeOut.textContent = lastOutput;
+      }
+
+      function parseAndRender() {
+        const t0 = performance.now();
+        const trimmed = elRaw.value.trim();
+        let detected = 'Idle';
+        let rawEntries = [];
+
+        if (trimmed.startsWith('{')) {
+          const parsed = tryJson(trimmed);
+          if (parsed && parsed.log && Array.isArray(parsed.log.entries)) {
+            detected = 'HAR 1.2';
+            rawEntries = parsed.log.entries.map((e) => ({
+              method: (e.request?.method || 'GET').toUpperCase(),
+              url: e.request?.url || '',
+              headers: e.request?.headers || [],
+              requestBody: tryJson(e.request?.postData?.text || ''),
+              responseBody: tryJson(e.response?.content?.text || '')
+            }));
+          } else {
+            detected = 'Invalid JSON';
+          }
+        } else if (/^\s*curl\b/im.test(trimmed)) {
+          detected = 'cURL';
+          rawEntries = parseCurl(trimmed);
+        } else if (/fetch\s*\(/i.test(trimmed)) {
+          detected = 'fetch()';
+          rawEntries = parseFetch(trimmed);
+        } else if (trimmed) {
+          detected = 'Unknown';
+        }
+
+        const dedup = new Map();
+        let filteredStatic = 0;
+        let scrubbedHeaders = 0;
+
+        for (const item of rawEntries) {
+          if (!item.url) continue;
+          let u;
+          try { u = new URL(item.url); } catch { continue; }
+          if (opts.filterStatic.checked && STATIC_EXT_RE.test(u.pathname)) {
+            filteredStatic++;
+            continue;
+          }
+          const normPath = normalizePath(u.pathname, opts.paramIds.checked);
+          const key = `${item.method} ${u.origin}${normPath}`;
+          const cleanHeaders = [];
+          for (const h of item.headers || []) {
+            if (SKIP_HEADER_RE.test(h.name)) continue;
+            if (opts.stripAuth.checked && SENSITIVE_HEADER_RE.test(h.name)) {
+              scrubbedHeaders++;
+              continue;
+            }
+            cleanHeaders.push({ name: h.name, value: h.value });
+          }
+          const queryParams = [];
+          u.searchParams.forEach((v, k) => queryParams.push({ name: k, sample: v }));
+          if (!dedup.has(key)) {
+            dedup.set(key, {
+              key,
+              method: item.method,
+              origin: u.origin,
+              path: normPath,
+              opName: makeOpName(item.method, normPath),
+              pathParams: (normPath.match(/\{([^}]+)\}/g) || []).map((p) => p.slice(1, -1)),
+              queryParams,
+              headers: cleanHeaders,
+              requestBody: item.requestBody,
+              responseBody: item.responseBody
+            });
+          }
+        }
+
+        currentEndpoints = Array.from(dedup.values());
+        elKpiEndpoints.textContent = String(currentEndpoints.length);
+        elKpiFiltered.textContent = String(filteredStatic);
+        elKpiScrubbed.textContent = String(scrubbedHeaders);
+        elKpiFormat.textContent = detected;
+        elParseTime.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
+
+        if (!currentEndpoints.length) {
+          elEpList.innerHTML = '<div class="sub">No API endpoints parsed yet.</div>';
+        } else {
+          elEpList.innerHTML = currentEndpoints.map((ep) => `
+            <label class="ep-item">
+              <input type="checkbox" data-key="${esc(ep.key)}" ${excludedKeys.has(ep.key) ? '' : 'checked'} />
+              <span class="method-badge m-${esc(ep.method)}">${esc(ep.method)}</span>
+              <span class="ep-path" title="${esc(ep.origin + ep.path)}">${esc(ep.path)}</span>
+            </label>
+          `).join('');
+        }
+
+        renderOutputOnly();
+      }
+
+      function copyOutput() {
+        if (!lastOutput) return;
+        if (!navigator.clipboard) {
+          btnCopyOut.textContent = 'Copy unavailable';
+          setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, 1400);
+          return;
+        }
+        navigator.clipboard.writeText(lastOutput).then(() => {
+          btnCopyOut.textContent = 'Copied';
+          setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, 1200);
+        }).catch(() => {
+          btnCopyOut.textContent = 'Copy failed';
+          setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, 1400);
+        });
+      }
+
+      function downloadOutput() {
+        if (!lastOutput) return;
+        const extMap = { ts: 'client.ts', py: 'client.py', openapi: 'openapi.json', mcp: 'mcp-tools.json' };
+        const blob = new Blob([lastOutput], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = extMap[activeFormat] || 'harforge-output.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFormat = btn.getAttribute('data-fmt') || 'ts';
+          tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          renderOutputOnly();
+        });
+      });
+
+      elEpList.addEventListener('change', (e) => {
+        const cb = e.target;
+        if (!cb || cb.type !== 'checkbox') return;
+        const key = cb.getAttribute('data-key');
+        if (!key) return;
+        if (cb.checked) excludedKeys.delete(key);
+        else excludedKeys.add(key);
+        renderOutputOnly();
+      });
+
+      Object.values(opts).forEach((cb) => cb.addEventListener('change', parseAndRender));
+      elRaw.addEventListener('input', () => { excludedKeys.clear(); parseAndRender(); });
+
+      elRaw.addEventListener('dragover', (e) => { e.preventDefault(); elRaw.classList.add('drag-over'); });
+      elRaw.addEventListener('dragleave', () => elRaw.classList.remove('drag-over'));
+      elRaw.addEventListener('drop', (e) => {
+        e.preventDefault();
+        elRaw.classList.remove('drag-over');
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        file.text().then((txt) => { excludedKeys.clear(); elRaw.value = txt; parseAndRender(); });
+      });
+
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        file.text().then((txt) => { excludedKeys.clear(); elRaw.value = txt; parseAndRender(); });
+      });
+
+      document.getElementById('btnSampleHar').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = SAMPLE_HAR; parseAndRender(); });
+      document.getElementById('btnSampleCurl').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = SAMPLE_CURL; parseAndRender(); });
+      document.getElementById('btnSampleFetch').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = SAMPLE_FETCH; parseAndRender(); });
+      document.getElementById('btnClear').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = ''; parseAndRender(); });
+      btnCopyOut.addEventListener('click', copyOutput);
+      btnDownload.addEventListener('click', downloadOutput);
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+          e.preventDefault();
+          copyOutput();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          excludedKeys.clear();
+          elRaw.value = '';
+          elRaw.focus();
+          parseAndRender();
+        }
+      });
+
+      elRaw.value = SAMPLE_HAR;
+      parseAndRender();
+    })();
+  </script>
+</body>
+</html>
