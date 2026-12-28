@@ -258,7 +258,7 @@ function generateTs(endpoints) {
     }
     if (reqType) argFields.push(`body: ${reqType}`);
     const sig = argFields.length ? `params: { ${argFields.join('; ')} }` : '';
-    let pathExpr = '`' + ep.path.replace(/\{([^}]+)\}/g, '${encodeURIComponent(String(params.$1))}') + '`';
+    const pathExpr = '`' + ep.path.replace(/\{([^}]+)\}/g, '${encodeURIComponent(String(params.$1))}') + '`';
     const qsLine = ep.queryParams.length
       ? `\n    const qs = params.query ? '?' + new URLSearchParams(Object.entries(params.query).filter(([, v]) => v !== undefined) as [string, string][]).toString() : '';`
       : '';
@@ -345,6 +345,18 @@ function generateMcp(endpoints) {
   return JSON.stringify({ tools }, null, 2) + '\n';
 }
 
+const GENERATORS = {
+  ts: generateTs,
+  py: generatePy,
+  openapi: generateOpenApi,
+  mcp: generateMcp
+};
+
+const USAGE = `Usage:
+  node cli/harforge.mjs <file> [--format ts|py|openapi|mcp] [--strip-auth] [--keep-static] [--raw-paths] [--out <path>]
+  cat capture.har | node cli/harforge.mjs --format mcp --strip-auth
+`;
+
 const args = process.argv.slice(2);
 let format = 'ts';
 let outFile = '';
@@ -353,13 +365,17 @@ const flags = new Set();
 
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
+  if (a === '--help' || a === '-h') {
+    process.stdout.write(USAGE);
+    process.exit(0);
+  }
   if (a === '--format' || a === '-f') { format = (args[++i] || 'ts').toLowerCase(); continue; }
   if (a === '--out' || a === '-o') { outFile = args[++i] || ''; continue; }
   if (a.startsWith('--')) { flags.add(a); continue; }
   if (!fileArg) fileArg = a;
 }
 
-if (!['ts', 'py', 'openapi', 'mcp'].includes(format)) {
+if (!Object.prototype.hasOwnProperty.call(GENERATORS, format)) {
   process.stderr.write(`HarForge: unsupported --format "${format}". Use ts, py, openapi, or mcp.\n`);
   process.exit(2);
 }
@@ -383,13 +399,7 @@ if (!endpoints.length) {
   process.exit(2);
 }
 
-const output = format === 'ts'
-  ? generateTs(endpoints)
-  : format === 'py'
-    ? generatePy(endpoints)
-    : format === 'openapi'
-      ? generateOpenApi(endpoints)
-      : generateMcp(endpoints);
+const output = GENERATORS[format](endpoints);
 
 if (outFile) {
   fs.writeFileSync(outFile, output, 'utf8');

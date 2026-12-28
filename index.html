@@ -9,15 +9,22 @@
       --bg: #0b0f14;
       --surface: #121821;
       --surface-raised: #19222e;
+      --surface-hover: #222d3d;
       --surface-inset: #080b10;
+      --drop-bg: #0b1622;
       --border: rgba(226, 232, 240, 0.11);
       --border-strong: rgba(226, 232, 240, 0.22);
+      --border-hover: rgba(226, 232, 240, 0.36);
       --text: #e6edf5;
+      --text-strong: #f8fafc;
+      --text-soft: #cbd5e1;
+      --code-text: #dbe7f3;
       --muted: #8b98a9;
       --accent: #0ea5e9;
       --accent-hover: #38bdf8;
       --accent-soft: rgba(14, 165, 233, 0.14);
       --accent-text: #7dd3fc;
+      --accent-ink: #061826;
       --ok: #10b981;
       --ok-soft: rgba(16, 185, 129, 0.14);
       --ok-text: #6ee7b7;
@@ -90,7 +97,7 @@
       font-weight: 700;
       letter-spacing: -0.015em;
       line-height: 1.2;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .sub {
@@ -98,7 +105,8 @@
       color: var(--muted);
     }
 
-    #parseTime {
+    #parseTime,
+    #epCountNote {
       font-variant-numeric: tabular-nums;
     }
 
@@ -131,22 +139,23 @@
     button:hover,
     a.btn:hover,
     label.file-btn:hover {
-      background: #222d3d;
-      border-color: rgba(226, 232, 240, 0.36);
+      background: var(--surface-hover);
+      border-color: var(--border-hover);
     }
 
     button:focus-visible,
     a.btn:focus-visible,
     label.file-btn:focus-within,
     textarea:focus-visible,
-    input:focus-visible {
+    input:focus-visible,
+    pre.code-out:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
     button.primary {
       background: var(--accent);
-      color: #061826;
+      color: var(--accent-ink);
       border-color: var(--accent);
       font-weight: 600;
     }
@@ -199,7 +208,7 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       margin-top: 4px;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .val-accent { color: var(--accent-text); }
@@ -211,7 +220,7 @@
       align-items: center;
       gap: 16px;
       font-size: 12.5px;
-      color: #cbd5e1;
+      color: var(--text-soft);
     }
 
     .toggle-label {
@@ -237,7 +246,7 @@
     .section-title {
       font-size: 13.5px;
       font-weight: 600;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     textarea {
@@ -253,11 +262,12 @@
       font-size: 12px;
       line-height: 1.55;
       resize: vertical;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
     textarea.drag-over {
       border-color: var(--accent);
-      background: #0b1622;
+      background: var(--drop-bg);
     }
 
     .ep-list {
@@ -328,7 +338,7 @@
       font-family: var(--mono);
       font-size: 12px;
       line-height: 1.55;
-      color: #dbe7f3;
+      color: var(--code-text);
       white-space: pre;
     }
 
@@ -340,7 +350,7 @@
       border: 1px solid var(--border-strong);
       border-radius: 4px;
       background: var(--surface-raised);
-      color: #cbd5e1;
+      color: var(--text-soft);
     }
 
     @media (max-width: 960px) {
@@ -420,14 +430,14 @@
       <div class="card">
         <div class="row">
           <div class="btns" role="tablist" aria-label="Output format">
-            <button type="button" id="tabTs" class="tab-btn" role="tab" aria-selected="true" data-fmt="ts">TypeScript SDK</button>
-            <button type="button" id="tabPy" class="tab-btn" role="tab" aria-selected="false" data-fmt="py">Python httpx</button>
-            <button type="button" id="tabOpenApi" class="tab-btn" role="tab" aria-selected="false" data-fmt="openapi">OpenAPI 3.1</button>
-            <button type="button" id="tabMcp" class="tab-btn" role="tab" aria-selected="false" data-fmt="mcp">MCP Tools</button>
+            <button type="button" id="tabTs" class="tab-btn" role="tab" aria-selected="true" tabindex="0" aria-controls="codeOut" data-fmt="ts">TypeScript SDK</button>
+            <button type="button" id="tabPy" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="codeOut" data-fmt="py">Python httpx</button>
+            <button type="button" id="tabOpenApi" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="codeOut" data-fmt="openapi">OpenAPI 3.1</button>
+            <button type="button" id="tabMcp" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="codeOut" data-fmt="mcp">MCP Tools</button>
           </div>
           <span id="parseTime" class="sub">0.0 ms</span>
         </div>
-        <pre id="codeOut" class="code-out" tabindex="0"></pre>
+        <pre id="codeOut" class="code-out" role="tabpanel" aria-labelledby="tabTs" tabindex="0"></pre>
       </div>
     </section>
   </main>
@@ -539,6 +549,7 @@
       const elParseTime = document.getElementById('parseTime');
       const btnCopyOut = document.getElementById('btnCopyOut');
       const btnDownload = document.getElementById('btnDownload');
+      const fileInput = document.getElementById('fileInput');
       const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
 
       const opts = {
@@ -553,7 +564,11 @@
       let lastOutput = '';
 
       function esc(str) {
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
       function normalizePath(pathname, parameterize) {
@@ -809,6 +824,13 @@
         return JSON.stringify({ tools }, null, 2);
       }
 
+      const GENERATORS = {
+        ts: generateTs,
+        py: generatePy,
+        openapi: generateOpenApi,
+        mcp: generateMcp
+      };
+
       function renderOutputOnly() {
         const selected = currentEndpoints.filter((ep) => !excludedKeys.has(ep.key));
         elEpCount.textContent = `${selected.length} of ${currentEndpoints.length} selected`;
@@ -817,13 +839,8 @@
           elCodeOut.textContent = '// Select at least one endpoint or paste a HAR, cURL, or fetch() snippet.';
           return;
         }
-        lastOutput = activeFormat === 'ts'
-          ? generateTs(selected)
-          : activeFormat === 'py'
-            ? generatePy(selected)
-            : activeFormat === 'openapi'
-              ? generateOpenApi(selected)
-              : generateMcp(selected);
+        const gen = GENERATORS[activeFormat] || generateTs;
+        lastOutput = gen(selected);
         elCodeOut.textContent = lastOutput;
       }
 
@@ -920,20 +937,24 @@
         renderOutputOnly();
       }
 
+      function setCapture(text) {
+        excludedKeys.clear();
+        elRaw.value = text;
+        parseAndRender();
+      }
+
+      function flashCopy(label, ms) {
+        btnCopyOut.textContent = label;
+        setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, ms);
+      }
+
       function copyOutput() {
         if (!lastOutput) return;
-        if (!navigator.clipboard) {
-          btnCopyOut.textContent = 'Copy unavailable';
-          setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, 1400);
-          return;
-        }
-        navigator.clipboard.writeText(lastOutput).then(() => {
-          btnCopyOut.textContent = 'Copied';
-          setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, 1200);
-        }).catch(() => {
-          btnCopyOut.textContent = 'Copy failed';
-          setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, 1400);
-        });
+        if (!navigator.clipboard) { flashCopy('Copy unavailable', 1400); return; }
+        navigator.clipboard.writeText(lastOutput).then(
+          () => flashCopy('Copied', 1200),
+          () => flashCopy('Copy failed', 1400)
+        );
       }
 
       function downloadOutput() {
@@ -944,15 +965,31 @@
         const a = document.createElement('a');
         a.href = url;
         a.download = extMap[activeFormat] || 'harforge-output.txt';
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
-      tabBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activeFormat = btn.getAttribute('data-fmt') || 'ts';
-          tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
-          renderOutputOnly();
+      function activateTab(btn, shouldFocus) {
+        activeFormat = btn.getAttribute('data-fmt') || 'ts';
+        tabBtns.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute('aria-selected', String(active));
+          b.tabIndex = active ? 0 : -1;
+        });
+        elCodeOut.setAttribute('aria-labelledby', btn.id);
+        if (shouldFocus) btn.focus();
+        renderOutputOnly();
+      }
+
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => activateTab(btn, false));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          const next = (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabBtns.length) % tabBtns.length;
+          activateTab(tabBtns[next], true);
         });
       });
 
@@ -976,19 +1013,20 @@
         elRaw.classList.remove('drag-over');
         const file = e.dataTransfer?.files?.[0];
         if (!file) return;
-        file.text().then((txt) => { excludedKeys.clear(); elRaw.value = txt; parseAndRender(); });
+        file.text().then(setCapture);
       });
 
-      document.getElementById('fileInput').addEventListener('change', (e) => {
+      fileInput.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        file.text().then((txt) => { excludedKeys.clear(); elRaw.value = txt; parseAndRender(); });
+        file.text().then(setCapture);
+        fileInput.value = '';
       });
 
-      document.getElementById('btnSampleHar').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = SAMPLE_HAR; parseAndRender(); });
-      document.getElementById('btnSampleCurl').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = SAMPLE_CURL; parseAndRender(); });
-      document.getElementById('btnSampleFetch').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = SAMPLE_FETCH; parseAndRender(); });
-      document.getElementById('btnClear').addEventListener('click', () => { excludedKeys.clear(); elRaw.value = ''; parseAndRender(); });
+      document.getElementById('btnSampleHar').addEventListener('click', () => setCapture(SAMPLE_HAR));
+      document.getElementById('btnSampleCurl').addEventListener('click', () => setCapture(SAMPLE_CURL));
+      document.getElementById('btnSampleFetch').addEventListener('click', () => setCapture(SAMPLE_FETCH));
+      document.getElementById('btnClear').addEventListener('click', () => setCapture(''));
       btnCopyOut.addEventListener('click', copyOutput);
       btnDownload.addEventListener('click', downloadOutput);
 
@@ -999,10 +1037,8 @@
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
-          excludedKeys.clear();
-          elRaw.value = '';
+          setCapture('');
           elRaw.focus();
-          parseAndRender();
         }
       });
 

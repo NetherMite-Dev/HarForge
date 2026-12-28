@@ -6,11 +6,11 @@
 [![AI Agent Skill](https://img.shields.io/badge/AI_Agent-SKILL.md-64748b?style=for-the-badge)](SKILL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge)](LICENSE)
 
-> 100% offline reverse-API workbench and zero-dependency Node.js CLI. Turn Chrome DevTools HAR captures, cURL commands, or `fetch()` calls into typed TypeScript SDKs, Python `httpx` clients, OpenAPI 3.1 specs, and MCP tool schemas.
+> 100% offline reverse-API workbench and zero-dependency Node.js CLI. Turn Chrome DevTools HAR captures, cURL commands, or `fetch()` calls into typed TypeScript SDKs, Python `httpx` clients, OpenAPI 3.1 JSON specs, and MCP tool schemas.
 
 ## Why it exists
 
-Inspecting undocumented web APIs in Chrome DevTools usually means exporting a `.har` file or copying a `cURL` command, then spending half an hour hand-writing TypeScript interfaces, `httpx` wrappers, OpenAPI YAML, or Model Context Protocol (MCP) tool schemas. Uploading `.har` captures to online converters risks leaking active session cookies and bearer tokens. **HarForge** runs locally in your browser or terminal with zero network calls, strips sensitive auth headers on the fly, filters static asset noise, and generates ready-to-use code in milliseconds.
+Inspecting undocumented web APIs in Chrome DevTools usually means exporting a `.har` file or copying a `cURL` command, then hand-writing TypeScript types, `httpx` wrappers, OpenAPI 3.1 JSON, or Model Context Protocol (MCP) tool schemas. Uploading `.har` captures to third-party converters risks leaking session cookies and bearer tokens. **HarForge** runs locally in the browser or terminal with no network calls, strips auth headers, filters static asset files, and outputs client code locally.
 
 ```mermaid
 flowchart LR
@@ -29,9 +29,9 @@ flowchart LR
 | Capability | Details |
 | --- | --- |
 | **Multi-format parser** | Auto-detects Chrome DevTools HAR 1.2 JSON, `curl` commands (`-X`, `-H`, `-d`, `--data-raw`), and browser `fetch()` snippets |
-| **Smart endpoint cleanup** | Drops static assets (`.js`, `.css`, `.png`, `.svg`, `.woff2`, analytics beacons) and collapses UUIDs / numeric IDs into `/items/{id}` |
-| **Automatic schema inference** | Infers nested TypeScript interfaces and JSON Schema draft 2020-12 definitions from request and response bodies |
-| **4 code generators** | Exports strict TypeScript `fetch` clients, Python `httpx` clients, OpenAPI 3.1 JSON specs, and MCP `tools` JSON schemas |
+| **Endpoint cleanup** | Drops static asset extensions (`.js`, `.css`, `.png`, `.svg`, `.woff2`, media, PDFs) and collapses UUIDs, numeric IDs, and 24-hex object IDs into `{uuid}`, `{id}`, and `{objectId}` |
+| **Schema inference** | Infers nested TypeScript types and JSON Schema definitions from captured request and response bodies |
+| **4 code generators** | Exports typed TypeScript `fetch` clients, Python `httpx` clients, OpenAPI 3.1 JSON specs, and MCP `tools` JSON schemas |
 | **Privacy scrubber** | Optionally strips `Authorization`, `Cookie`, `Set-Cookie`, and `X-API-Key` headers before export |
 | **Offline browser + Node CLI** | Single self-contained `index.html` (zero CDNs) plus `cli/harforge.mjs` for terminal and CI pipelines |
 
@@ -68,6 +68,7 @@ node cli/harforge.mjs capture.har --format py --strip-auth --out client.py
 
 - `Ctrl / Cmd + Shift + C`: Copy active generated output
 - `Ctrl / Cmd + K`: Clear input capture
+- `ArrowLeft / ArrowRight`: Switch between output format tabs
 
 ## License
 

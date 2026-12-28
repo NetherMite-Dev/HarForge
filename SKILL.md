@@ -12,7 +12,7 @@ Use this skill when a user provides a `.har` network capture, a Chrome DevTools 
 ## Workflow
 
 1. **Sanitize auth headers by default**: Always pass `--strip-auth` when generating public specs or committing generated clients so `Authorization`, `Cookie`, and `X-API-Key` values are never hardcoded.
-2. **Generate target artifacts with the zero-dependency CLI**:
+2. **Generate target outputs with the zero-dependency CLI**:
    - Typed TypeScript client:
      `node cli/harforge.mjs capture.har --format ts --strip-auth > client.ts`
    - Typed Python `httpx` client:
@@ -23,5 +23,5 @@ Use this skill when a user provides a `.har` network capture, a Chrome DevTools 
      `node cli/harforge.mjs capture.har --format mcp --strip-auth > mcp-tools.json`
 3. **Verify generated code**:
    - Confirm parameterized paths (`/items/{id}`) match expected resource IDs.
-   - Check inferred interfaces/schemas for optional or nullable fields across multiple captured responses.
-   - Replace placeholder `BASE_URL` or auth environment variable names with the target project's conventions.
+   - Check inferred types and schemas for optional or nullable fields across multiple captured responses.
+   - Replace default `baseUrl` / `base_url` values or auth header wiring with the target project's environment variables.
