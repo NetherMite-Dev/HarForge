@@ -28,11 +28,11 @@ flowchart LR
 
 | Capability | Details |
 | --- | --- |
-| **Multi-format parser** | Auto-detects Chrome DevTools HAR 1.2 JSON, `curl` commands (`-X`, `-H`, `-d`, `--data-raw`), and browser `fetch()` snippets |
-| **Endpoint cleanup** | Drops static asset extensions (`.js`, `.css`, `.png`, `.svg`, `.woff2`, media, PDFs) and collapses UUIDs, numeric IDs, and 24-hex object IDs into `{uuid}`, `{id}`, and `{objectId}` |
+| **Multi-format parser** | Auto-detects Chrome DevTools HAR 1.2 JSON, `curl` commands (`-X`, `--url`, `-H`, `-b`/`--cookie`, `-d`, `--data-raw`, `$'...'`), and browser `fetch()` snippets |
+| **Endpoint cleanup & filtering** | Drops static asset extensions (`.js`, `.css`, `.png`, `.svg`, `.woff2`, media, PDFs), disambiguates repeated path IDs (`{id}`, `{id2}`, `{uuid}`, `{objectId}`), merges duplicate HAR calls, and supports live search + All/None selection in the browser |
 | **Schema inference** | Infers nested TypeScript types and JSON Schema definitions from captured request and response bodies |
 | **4 code generators** | Exports typed TypeScript `fetch` clients, Python `httpx` clients, OpenAPI 3.1 JSON specs, and MCP `tools` JSON schemas |
-| **Privacy scrubber** | Optionally strips `Authorization`, `Cookie`, `Set-Cookie`, and `X-API-Key` headers before export |
+| **Privacy scrubber** | Optionally strips `Authorization`, `Cookie`, `Set-Cookie`, and `X-API-Key` headers (including cURL `-b`/`--cookie` flags) before export |
 | **Offline browser + Node CLI** | Single self-contained `index.html` (zero CDNs) plus `cli/harforge.mjs` for terminal and CI pipelines |
 
 ## Quick start

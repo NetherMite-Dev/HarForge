@@ -11,16 +11,22 @@ import fs from 'node:fs';
 const STATIC_EXT_RE = /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|mp3|wav|pdf)(?:$|\?)/i;
 const SENSITIVE_HEADER_RE = /^(?:authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|proxy-authorization)$/i;
 const SKIP_HEADER_RE = /^(?::.*|host|content-length|connection|accept-encoding|sec-.*|user-agent|origin|referer)$/i;
+const PY_STD_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
 
 function normalizePath(pathname, parameterize) {
   if (!parameterize) return pathname || '/';
+  const counts = { uuid: 0, id: 0, objectId: 0 };
+  const nextParam = (base) => {
+    counts[base] += 1;
+    return counts[base] === 1 ? `{${base}}` : `{${base}${counts[base]}}`;
+  };
   return (pathname || '/')
     .split('/')
     .map((seg) => {
       if (!seg) return seg;
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)) return '{uuid}';
-      if (/^\d+$/.test(seg)) return '{id}';
-      if (/^[0-9a-f]{24}$/i.test(seg)) return '{objectId}';
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)) return nextParam('uuid');
+      if (/^\d+$/.test(seg)) return nextParam('id');
+      if (/^[0-9a-f]{24}$/i.test(seg)) return nextParam('objectId');
       return seg;
     })
     .join('/') || '/';
@@ -46,6 +52,10 @@ function toSnake(str) {
     .toLowerCase() || 'call_endpoint';
 }
 
+function tsKey(key) {
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key);
+}
+
 function makeOpName(method, normPath) {
   const parts = normPath.split('/').filter(Boolean).map((p) => (p.startsWith('{') ? 'by_' + p.slice(1, -1) : p));
   return toCamel([method.toLowerCase(), ...parts].join('_'));
@@ -65,18 +75,26 @@ function parseCurl(raw) {
   const tokens = [];
   let cur = '';
   let quote = null;
+  let ansiQuote = false;
   for (let i = 0; i < cleaned.length; i++) {
     const ch = cleaned[i];
     if (quote) {
-      if (ch === '\\' && quote === '"' && i + 1 < cleaned.length) {
-        cur += cleaned[++i];
+      if (ch === '\\' && (quote === '"' || ansiQuote) && i + 1 < cleaned.length) {
+        const next = cleaned[++i];
+        cur += ansiQuote && next === 'n' ? '\n' : ansiQuote && next === 't' ? '\t' : next;
       } else if (ch === quote) {
         quote = null;
+        ansiQuote = false;
       } else {
         cur += ch;
       }
+    } else if (ch === '$' && cleaned[i + 1] === "'") {
+      quote = "'";
+      ansiQuote = true;
+      i++;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
+      ansiQuote = false;
     } else if (/\s/.test(ch)) {
       if (cur) { tokens.push(cur); cur = ''; }
     } else {
@@ -94,6 +112,12 @@ function parseCurl(raw) {
     const t = tokens[i];
     if (t === 'curl') continue;
     if (t === '-X' || t === '--request') { method = (tokens[++i] || 'GET').toUpperCase(); continue; }
+    if (t === '--url') { url = tokens[++i] || url; continue; }
+    if (t === '-b' || t === '--cookie') {
+      const cookieVal = tokens[++i] || '';
+      if (cookieVal) headers.push({ name: 'Cookie', value: cookieVal });
+      continue;
+    }
     if (t === '-H' || t === '--header') {
       const h = tokens[++i] || '';
       const idx = h.indexOf(':');
@@ -158,6 +182,7 @@ function parseInput(raw, opts) {
   }
 
   const dedup = new Map();
+  const usedOpNames = new Set();
   let filteredStatic = 0;
   let scrubbedHeaders = 0;
 
@@ -180,22 +205,41 @@ function parseInput(raw, opts) {
       }
       cleanHeaders.push({ name: h.name, value: h.value });
     }
-    const queryParams = [];
-    u.searchParams.forEach((v, k) => queryParams.push({ name: k, sample: v }));
+    const queryMap = new Map();
+    u.searchParams.forEach((v, k) => {
+      if (!queryMap.has(k)) queryMap.set(k, v);
+    });
 
     if (!dedup.has(key)) {
+      const baseOp = makeOpName(item.method, normPath);
+      let opName = baseOp;
+      let suffix = 2;
+      while (usedOpNames.has(opName)) opName = `${baseOp}${suffix++}`;
+      usedOpNames.add(opName);
+
       dedup.set(key, {
         key,
         method: item.method,
         origin: u.origin,
         path: normPath,
-        opName: makeOpName(item.method, normPath),
+        opName,
         pathParams: (normPath.match(/\{([^}]+)\}/g) || []).map((p) => p.slice(1, -1)),
-        queryParams,
+        queryParams: Array.from(queryMap, ([name, sample]) => ({ name, sample })),
         headers: cleanHeaders,
         requestBody: item.requestBody,
         responseBody: item.responseBody
       });
+    } else {
+      const existing = dedup.get(key);
+      const seenQuery = new Set(existing.queryParams.map((q) => q.name));
+      for (const [name, sample] of queryMap) {
+        if (!seenQuery.has(name)) {
+          existing.queryParams.push({ name, sample });
+          seenQuery.add(name);
+        }
+      }
+      if (existing.requestBody === null && item.requestBody !== null) existing.requestBody = item.requestBody;
+      if (existing.responseBody === null && item.responseBody !== null) existing.responseBody = item.responseBody;
     }
   }
 
@@ -233,7 +277,7 @@ function schemaToTs(schema, indent = '  ') {
   if (schema.type === 'object') {
     const entries = Object.entries(schema.properties || {});
     if (!entries.length) return 'Record<string, unknown>';
-    const lines = entries.map(([k, v]) => `${indent}  ${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : JSON.stringify(k)}: ${schemaToTs(v, indent + '  ')};`);
+    const lines = entries.map(([k, v]) => `${indent}  ${tsKey(k)}: ${schemaToTs(v, indent + '  ')};`);
     return `{\n${lines.join('\n')}\n${indent}}`;
   }
   return 'unknown';
@@ -254,20 +298,23 @@ function generateTs(endpoints) {
     const argFields = [];
     for (const p of ep.pathParams) argFields.push(`${p}: string | number`);
     if (ep.queryParams.length) {
-      argFields.push(`query?: { ${ep.queryParams.map((q) => `${q.name}?: string`).join('; ')} }`);
+      argFields.push(`query?: { ${ep.queryParams.map((q) => `${tsKey(q.name)}?: string`).join('; ')} }`);
     }
     if (reqType) argFields.push(`body: ${reqType}`);
     const sig = argFields.length ? `params: { ${argFields.join('; ')} }` : '';
-    const pathExpr = '`' + ep.path.replace(/\{([^}]+)\}/g, '${encodeURIComponent(String(params.$1))}') + '`';
+    const pathSeg = ep.path.replace(/\{([^}]+)\}/g, '${encodeURIComponent(String(params.$1))}');
     const qsLine = ep.queryParams.length
-      ? `\n    const qs = params.query ? '?' + new URLSearchParams(Object.entries(params.query).filter(([, v]) => v !== undefined) as [string, string][]).toString() : '';`
+      ? `\n    const q = params.query ? new URLSearchParams(Object.entries(params.query).filter(([, v]) => v !== undefined) as [string, string][]).toString() : '';\n    const qs = q ? '?' + q : '';`
       : '';
-    const urlExpr = ep.queryParams.length ? `\${this.baseUrl}\${${pathExpr}}\${qs}` : `\${this.baseUrl}\${${pathExpr}}`;
+    const urlExpr = ep.queryParams.length ? `\${this.baseUrl}${pathSeg}\${qs}` : `\${this.baseUrl}${pathSeg}`;
+    const headersExpr = reqType
+      ? `{ 'Content-Type': 'application/json', ...this.defaultHeaders }`
+      : `{ ...this.defaultHeaders }`;
 
     methods.push(`  async ${ep.opName}(${sig}): Promise<${resType}> {${qsLine}
     const res = await fetch(\`${urlExpr}\`, {
       method: '${ep.method}',
-      headers: { 'Content-Type': 'application/json', ...this.defaultHeaders },${reqType ? '\n      body: JSON.stringify(params.body),' : ''}
+      headers: ${headersExpr},${reqType ? '\n      body: JSON.stringify(params.body),' : ''}
     });
     if (!res.ok) throw new Error(\`${ep.method} ${ep.path} failed: \${res.status}\`);
     return res.json() as Promise<${resType}>;
@@ -288,7 +335,11 @@ function generatePy(endpoints) {
     const callArgs = [`f"{self.base_url}${pathFmt}"`];
     if (ep.queryParams.length) callArgs.push('params=params');
     if (ep.requestBody) callArgs.push('json=payload');
-    return `    def ${fn}(${args.join(', ')}) -> Any:\n        res = self.client.${ep.method.toLowerCase()}(${callArgs.join(', ')})\n        res.raise_for_status()\n        return res.json()`;
+    const mLower = ep.method.toLowerCase();
+    const callExpr = PY_STD_METHODS.has(mLower)
+      ? `self.client.${mLower}(${callArgs.join(', ')})`
+      : `self.client.request(${JSON.stringify(ep.method)}, ${callArgs.join(', ')})`;
+    return `    def ${fn}(${args.join(', ')}) -> Any:\n        res = ${callExpr}\n        res.raise_for_status()\n        return res.json()`;
   });
 
   return `# Generated by HarForge (offline)\nfrom typing import Any\nimport httpx\n\n\nclass ApiClient:\n    def __init__(self, base_url: str = ${JSON.stringify(baseUrl)}, headers: dict[str, str] | None = None) -> None:\n        self.base_url = base_url.rstrip("/")\n        self.client = httpx.Client(headers=headers or {}, timeout=15.0)\n\n${methods.join('\n\n')}\n`;
