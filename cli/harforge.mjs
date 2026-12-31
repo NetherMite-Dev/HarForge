@@ -453,7 +453,12 @@ if (!endpoints.length) {
 const output = GENERATORS[format](endpoints);
 
 if (outFile) {
-  fs.writeFileSync(outFile, output, 'utf8');
+  try {
+    fs.writeFileSync(outFile, output, 'utf8');
+  } catch (err) {
+    process.stderr.write(`HarForge: unable to write ${outFile} (${err.code || err.message}).\n`);
+    process.exit(2);
+  }
   process.stdout.write(`HarForge: wrote ${endpoints.length} endpoint(s) (${format}) to ${outFile}\n`);
 } else {
   process.stdout.write(output);

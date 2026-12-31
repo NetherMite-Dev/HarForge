@@ -25,7 +25,6 @@
       --accent-soft: rgba(14, 165, 233, 0.14);
       --accent-text: #7dd3fc;
       --accent-ink: #061826;
-      --ok: #10b981;
       --ok-soft: rgba(16, 185, 129, 0.14);
       --ok-text: #6ee7b7;
       --warn-soft: rgba(245, 158, 11, 0.16);
@@ -137,9 +136,9 @@
     }
 
     button.btn-sm {
-      min-height: 30px;
-      padding: 4px 10px;
-      font-size: 11.5px;
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 12px;
       border-radius: var(--radius-sm);
     }
 
@@ -234,6 +233,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-height: 36px;
+      padding: 4px 2px;
       cursor: pointer;
       user-select: none;
     }
@@ -277,8 +278,12 @@
       background: var(--drop-bg);
     }
 
+    .ep-header {
+      margin-top: 16px;
+    }
+
     .ep-toolbar {
-      margin-top: 10px;
+      margin-top: 8px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -287,8 +292,8 @@
     .ep-filter {
       flex: 1;
       min-width: 0;
-      min-height: 30px;
-      padding: 4px 10px;
+      min-height: 36px;
+      padding: 6px 10px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       background: var(--surface-inset);
@@ -314,7 +319,9 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-height: 36px;
       padding: 8px 10px;
+      cursor: pointer;
       border-radius: var(--radius-md);
       background: var(--surface-inset);
       border: 1px solid var(--border);
@@ -415,11 +422,11 @@
         </div>
       </div>
       <div class="btns">
-        <label class="file-btn">Load .har File<input type="file" id="fileInput" accept=".har,.json,.txt" class="sr-only" /></label>
-        <button type="button" id="btnSampleHar">Sample: HAR Capture</button>
+        <label class="file-btn">Load .har file<input type="file" id="fileInput" accept=".har,.json,.txt" class="sr-only" /></label>
+        <button type="button" id="btnSampleHar">Sample: HAR</button>
         <button type="button" id="btnSampleCurl">Sample: cURL</button>
         <button type="button" id="btnSampleFetch">Sample: fetch()</button>
-        <button type="button" id="btnCopyOut" class="primary">Copy Code</button>
+        <button type="button" id="btnCopyOut" class="primary">Copy code</button>
         <button type="button" id="btnDownload">Download</button>
         <a class="btn" href="https://github.com/NetherMite-Dev/HarForge" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
@@ -451,7 +458,7 @@
         </div>
         <textarea id="rawInput" placeholder="Paste Chrome DevTools HAR JSON, 'Copy as cURL', or 'Copy as fetch()' here..."></textarea>
 
-        <div class="row" style="margin-top: 14px;">
+        <div class="row ep-header">
           <span class="section-title">Discovered endpoints</span>
           <span id="epCountNote" class="sub">0 selected</span>
         </div>
@@ -1055,7 +1062,7 @@
 
       function flashCopy(label, ms) {
         btnCopyOut.textContent = label;
-        setTimeout(() => { btnCopyOut.textContent = 'Copy Code'; }, ms);
+        setTimeout(() => { btnCopyOut.textContent = 'Copy code'; }, ms);
       }
 
       function copyOutput() {
@@ -1113,17 +1120,25 @@
         renderOutputOnly();
       });
 
+      function setVisibleSelection(select) {
+        for (const ep of getVisibleEndpoints()) {
+          if (select) excludedKeys.delete(ep.key);
+          else excludedKeys.add(ep.key);
+        }
+        renderEndpointList();
+        renderOutputOnly();
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        file.text().then(setCapture).catch(() => {
+          elKpiFormat.textContent = 'Read error';
+        });
+      }
+
       elEpFilter.addEventListener('input', renderEndpointList);
-      btnSelectAll.addEventListener('click', () => {
-        for (const ep of getVisibleEndpoints()) excludedKeys.delete(ep.key);
-        renderEndpointList();
-        renderOutputOnly();
-      });
-      btnSelectNone.addEventListener('click', () => {
-        for (const ep of getVisibleEndpoints()) excludedKeys.add(ep.key);
-        renderEndpointList();
-        renderOutputOnly();
-      });
+      btnSelectAll.addEventListener('click', () => setVisibleSelection(true));
+      btnSelectNone.addEventListener('click', () => setVisibleSelection(false));
 
       Object.values(opts).forEach((cb) => cb.addEventListener('change', parseAndRender));
       elRaw.addEventListener('input', () => { excludedKeys.clear(); parseAndRender(); });
@@ -1133,15 +1148,11 @@
       elRaw.addEventListener('drop', (e) => {
         e.preventDefault();
         elRaw.classList.remove('drag-over');
-        const file = e.dataTransfer?.files?.[0];
-        if (!file) return;
-        file.text().then(setCapture);
+        loadFile(e.dataTransfer?.files?.[0]);
       });
 
       fileInput.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        file.text().then(setCapture);
+        loadFile(e.target.files?.[0]);
         fileInput.value = '';
       });
 

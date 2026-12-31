@@ -10,7 +10,7 @@
 
 ## Why it exists
 
-Inspecting undocumented web APIs in Chrome DevTools usually means exporting a `.har` file or copying a `cURL` command, then hand-writing TypeScript types, `httpx` wrappers, OpenAPI 3.1 JSON, or Model Context Protocol (MCP) tool schemas. Uploading `.har` captures to third-party converters risks leaking session cookies and bearer tokens. **HarForge** runs locally in the browser or terminal with no network calls, strips auth headers, filters static asset files, and outputs client code locally.
+Inspecting undocumented web APIs in Chrome DevTools usually means exporting a `.har` file or copying a `cURL` command, then hand-writing TypeScript types, `httpx` wrappers, OpenAPI 3.1 JSON, or Model Context Protocol (MCP) tool schemas. Uploading `.har` captures to third-party converters risks leaking session cookies and bearer tokens. **HarForge** runs locally in your browser or terminal with no network calls, strips auth headers, filters static assets, and generates client code offline.
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,7 @@ flowchart LR
 
 ### 1. Browser workbench (zero build, zero CDN)
 
-Open **[https://nethermite-dev.github.io/HarForge/](https://nethermite-dev.github.io/HarForge/)** *(enable GitHub Pages on `main` / root)* or run locally:
+Open **[https://nethermite-dev.github.io/HarForge/](https://nethermite-dev.github.io/HarForge/)** or run locally:
 
 ```bash
 git clone https://github.com/NetherMite-Dev/HarForge.git
