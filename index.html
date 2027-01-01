@@ -25,6 +25,8 @@
       --accent-soft: rgba(14, 165, 233, 0.14);
       --accent-text: #7dd3fc;
       --accent-ink: #061826;
+      --accent-border: rgba(14, 165, 233, 0.45);
+      --accent-border-strong: rgba(14, 165, 233, 0.55);
       --ok-soft: rgba(16, 185, 129, 0.14);
       --ok-text: #6ee7b7;
       --warn-soft: rgba(245, 158, 11, 0.16);
@@ -81,7 +83,7 @@
       height: 36px;
       border-radius: var(--radius-md);
       background: var(--accent-soft);
-      border: 1px solid rgba(14, 165, 233, 0.45);
+      border: 1px solid var(--accent-border);
       color: var(--accent-text);
       font-family: var(--mono);
       font-weight: 700;
@@ -361,7 +363,7 @@
 
     .tab-btn[aria-selected="true"] {
       background: var(--accent-soft);
-      border-color: rgba(14, 165, 233, 0.55);
+      border-color: var(--accent-border-strong);
       color: var(--accent-text);
     }
 
@@ -460,7 +462,7 @@
 
         <div class="row ep-header">
           <span class="section-title">Discovered endpoints</span>
-          <span id="epCountNote" class="sub">0 selected</span>
+          <span id="epCountNote" class="sub" aria-live="polite">0 selected</span>
         </div>
         <div class="ep-toolbar">
           <input type="search" id="epFilter" class="ep-filter" placeholder="Filter by method or path..." aria-label="Filter discovered endpoints" />
@@ -609,6 +611,7 @@
       let currentEndpoints = [];
       let excludedKeys = new Set();
       let lastOutput = '';
+      let copyTimer = null;
 
       function esc(str) {
         return String(str)
@@ -815,7 +818,8 @@
             argFields.push(`query?: { ${ep.queryParams.map((q) => `${tsKey(q.name)}?: string`).join('; ')} }`);
           }
           if (reqType) argFields.push(`body: ${reqType}`);
-          const sig = argFields.length ? `params: { ${argFields.join('; ')} }` : '';
+          const optionalParams = !ep.pathParams.length && !reqType;
+          const sig = argFields.length ? `params: { ${argFields.join('; ')} }${optionalParams ? ' = {}' : ''}` : '';
           const pathSeg = ep.path.replace(/\{([^}]+)\}/g, '${encodeURIComponent(String(params.$1))}');
           const qsLine = ep.queryParams.length
             ? `\n    const q = params.query ? new URLSearchParams(Object.entries(params.query).filter(([, v]) => v !== undefined) as [string, string][]).toString() : '';\n    const qs = q ? '?' + q : '';`
@@ -1061,8 +1065,9 @@
       }
 
       function flashCopy(label, ms) {
+        clearTimeout(copyTimer);
         btnCopyOut.textContent = label;
-        setTimeout(() => { btnCopyOut.textContent = 'Copy code'; }, ms);
+        copyTimer = setTimeout(() => { btnCopyOut.textContent = 'Copy code'; }, ms);
       }
 
       function copyOutput() {

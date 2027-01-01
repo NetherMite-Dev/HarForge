@@ -62,6 +62,17 @@ pbpaste | node cli/harforge.mjs --format openapi --strip-auth > openapi.json
 
 # Generate a Python httpx client
 node cli/harforge.mjs capture.har --format py --strip-auth --out client.py
+
+# List discovered endpoints or filter to a specific API prefix before generating
+node cli/harforge.mjs capture.har --list
+node cli/harforge.mjs capture.har --filter /v1/orders --format ts --strip-auth --out orders.ts
+```
+
+## Tests
+
+```bash
+npm run check
+npm test
 ```
 
 ## Keyboard shortcuts

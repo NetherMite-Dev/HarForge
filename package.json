@@ -1,0 +1,17 @@
+{
+  "name": "harforge",
+  "version": "1.1.0",
+  "description": "Offline HAR 1.2, cURL, and fetch() to TypeScript SDK, Python httpx, OpenAPI 3.1, and MCP tool generator",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "harforge": "./cli/harforge.mjs"
+  },
+  "scripts": {
+    "check": "node --check cli/harforge.mjs && node --check tests/harforge.test.mjs",
+    "test": "node --test tests/harforge.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
